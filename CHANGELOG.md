@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4 — 2026-12-01
+- New track: **Proportions & %**, built from Math 7 Unit 4 class materials (Skill Review, Ratios & Proportional Relationships, FDP Error Analysis).
+- 8 belts: convert F/D/%, odd one out, whole-number unit rates, fraction unit rates and better buy, solve a proportion, word problems, map scales, proportional tables and k (Black mixes in review).
+- Cheat sheet gains a Proportions & percents section; misses are tracked per track.
+
 ## 1.3 — 2026-11-01
 - Belt tests are 5 problems; 4 clean earns the belt (was 8 and 6).
 - One free fix on the first graph or plot miss before it costs the stripe.

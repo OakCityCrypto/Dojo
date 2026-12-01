@@ -160,7 +160,7 @@ input{font:500 18px var(--body);padding:10px 12px;border-radius:10px;border:1px 
 .boxes div{background:var(--panel-2);border-radius:10px;padding:10px 12px}
 .boxes h3{font-size:16px;margin-bottom:2px}
 .boxes p,.sheet>p{font-size:15px}
-.problem.rot{font-size:clamp(20px,4.6vw,26px);font-weight:600;line-height:1.35;text-wrap:balance}
+.problem.rot{font-size:clamp(20px,4.6vw,26px);font-weight:600;line-height:1.35;text-wrap:balance;overflow:visible}
 .grid{width:100%;max-width:440px;height:auto;display:block;margin:0 auto;touch-action:manipulation}
 .grid.live{cursor:crosshair}
 .grid .gl{stroke:var(--line);stroke-width:1}
@@ -200,9 +200,17 @@ const BELTS=[
   {id:'black', track:'ineq', name:'Black Belt', bc:'var(--belt-black)', bb:'var(--bar-red)',   types:['A','B','C','C','D','D'], right:.5, skill:'Every box · letter on either side'},
   {id:'yellow',track:'rot',  name:'Yellow Belt',bc:'var(--belt-yellow)',bb:'var(--bar-black)', rot:[180], skill:'Half turns · 180°'},
   {id:'orange',track:'rot',  name:'Orange Belt',bc:'var(--belt-orange)',bb:'var(--bar-black)', rot:[90], skill:'Quarter turns · 90° both ways'},
-  {id:'green', track:'rot',  name:'Green Belt', bc:'var(--belt-green)', bb:'var(--bar-black)', rot:[90,180,270], skill:'Every turn · 90°, 180°, 270°'}
+  {id:'green', track:'rot',  name:'Green Belt', bc:'var(--belt-green)', bb:'var(--bar-black)', rot:[90,180,270], skill:'Every turn · 90°, 180°, 270°'},
+  {id:'p-white', track:'prop',name:'White Belt', bc:'var(--belt-white)', bb:'var(--bar-black)', p:['fdp'], skill:'Convert fractions, decimals, percents'},
+  {id:'p-yellow',track:'prop',name:'Yellow Belt',bc:'var(--belt-yellow)',bb:'var(--bar-black)', p:['odd'], skill:'Odd one out · spot and fix the mismatch'},
+  {id:'p-orange',track:'prop',name:'Orange Belt',bc:'var(--belt-orange)',bb:'var(--bar-black)', p:['rate'], skill:'Unit rates · whole numbers'},
+  {id:'p-green', track:'prop',name:'Green Belt', bc:'var(--belt-green)', bb:'var(--bar-black)', p:['rfrac','rfrac','cmp'], skill:'Unit rates with fractions · better buy'},
+  {id:'p-blue',  track:'prop',name:'Blue Belt',  bc:'var(--belt-blue)',  bb:'var(--bar-black)', p:['solve'], skill:'Solve a proportion · cross multiply'},
+  {id:'p-purple',track:'prop',name:'Purple Belt',bc:'var(--belt-purple)',bb:'var(--bar-black)', p:['word'], skill:'Proportion word problems'},
+  {id:'p-brown', track:'prop',name:'Brown Belt', bc:'var(--belt-brown)', bb:'var(--bar-black)', p:['scale'], skill:'Map scales'},
+  {id:'p-black', track:'prop',name:'Black Belt', bc:'var(--belt-black)', bb:'var(--bar-red)',   p:['table','table','solve','word','rfrac','fdp'], skill:'Proportional tables and k · plus review'}
 ];
-const TRACKS={ineq:'Inequalities',rot:'Rotations'};
+const TRACKS={ineq:'Inequalities',rot:'Rotations',prop:'Proportions & %'};
 const BOX={A:'Just + or −',B:'Just × or ÷',C:'Both: two steps',D:'Parentheses'};
 const BOXWHY={
   A:'Only + or − on the letter. That is <b>Box A</b>.',
@@ -211,9 +219,17 @@ const BOXWHY={
   D:'See ( )? Parentheses go first. That is <b>Box D</b>.'
 };
 const PHASE={box:'Pick box',expand:'Multiply in',pm:'Plus / minus',pmres:'Plus / minus',td:'Times / divide',flip:'Times / divide',tdres:'Times / divide',turn:'Turn around',graph:'Draw it',
-  rtype:'Name the turn',rswap:'Swap',rsign:'Change signs',plot:'Plot it'};
+  rtype:'Name the turn',rswap:'Swap',rsign:'Change signs',plot:'Plot it',
+  fdmove:'The move',fdres:'Answer',fdodd:'Spot it',fdfix:'Fix it',urset:'Set it up',urfrac:'Flip & multiply',urres:'Unit rate',urbest:'Better buy',
+  xmult:'Cross multiply',xdiv:'Get x alone',xres:'Answer',wpset:'Set it up',wpmult:'Cross multiply',wpres:'Answer',scunit:'1 inch =',scset:'× or ÷',scres:'Answer',ptest:'The test',pyes:'Proportional?',pk:'Find k',pwhy:'Why not'};
 const MISS={box:'Picking the box',expand:'Multiplying into ( )',pm:'Plus or minus step',pmres:'Plus or minus step',td:'Times or divide step',flip:'The flip rule',tdres:'Times or divide step',turn:'Turning it around',graph:'Graphing',
-  rtype:'Naming the turn (rotations)',rswap:'Swapping (rotations)',rsign:'Changing signs (rotations)',plot:'Plotting points'};
+  rtype:'Naming the turn (rotations)',rswap:'Swapping (rotations)',rsign:'Changing signs (rotations)',plot:'Plotting points',
+  fdmove:'Picking the conversion move',fdres:'Converting fractions, decimals, %',fdodd:'Spotting the mismatch',fdfix:'Fixing the mismatch',
+  urset:'Setting up a unit rate',urfrac:'Dividing by a fraction',urres:'Unit rate answers',urbest:'Picking the better buy',
+  xmult:'Cross multiplying',xdiv:'Getting x alone',xres:'Proportion answers',wpset:'Setting up word problems',wpmult:'Cross multiplying (word problems)',wpres:'Word problem answers and units',
+  scunit:'Finding what 1 inch means',scset:'Scale: × or ÷',scres:'Scale answers and units',ptest:'How to test a table',pyes:'Is it proportional?',pk:'Finding k',pwhy:'Why it isn’t proportional'};
+const TAG_TRACK={rtype:'rot',rswap:'rot',rsign:'rot',plot:'rot'};
+'fdmove fdres fdodd fdfix urset urfrac urres urbest xmult xdiv xres wpset wpmult wpres scunit scset scres ptest pyes pk pwhy'.split(' ').forEach(t=>TAG_TRACK[t]='prop');
 const PRAISE=['Right.','Clean move.','Yes.','That’s it.','Good.'];
 
 /* ---------- helpers ---------- */
@@ -439,6 +455,224 @@ function gridSVG(Pr,guess,final){
   return `<svg class="grid ${final?'':'live'}" viewBox="0 0 440 440" ${final?'':'data-act="plotclick"'} role="img" aria-label="Coordinate grid from negative 10 to 10">${g}</svg>`;
 }
 
+/* ---------- proportions & percents (Math 7 Unit 4) ---------- */
+const gcd=(a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b)[a,b]=[b,a%b];return a;};
+function nf(n){let s=String(Math.round(n*10000)/10000);return s.replace('-','−');}
+const usd=n=>'$'+(Number.isInteger(Math.round(n*100)/100)?String(Math.round(n)):(Math.round(n*100)/100).toFixed(2));
+const FR=(n,d)=>fracHTML(nf(n),nf(d));
+function simpFR(n,d){const g=gcd(n,d);return FR(n/g,d/g);}
+function mcq(tag,prompt,hint,good,wrongs,add,fill){
+  const seen=new Set([good]),opts=[{html:good,ok:true}];
+  wrongs.forEach(w=>{if(w&&w.html!==undefined&&!seen.has(w.html)){seen.add(w.html);opts.push(w);}});
+  let n=1;while(fill&&opts.length<3&&n<12){const h=fill(n++);if(!seen.has(h)){seen.add(h);opts.push({html:h,why:'Check the math one more time.'});}}
+  return {tag,prompt,hint,options:shuffle(opts),add};
+}
+/* friendly fractions that end as decimals */
+function fdpValue(){
+  const d=pick([2,4,5,8,10,20,25,50]);let n;do{n=ri(1,d-1);}while(gcd(n,d)!==1);
+  return {n,d,dec:n/d,pct:Math.round(n/d*10000)/100};
+}
+const decS=x=>nf(x).replace(/^(−?)\./,'$10.');
+const pctS=x=>nf(x)+'%';
+function placeOf(x){const s=String(Math.round(x*10000)/10000),i=s.indexOf('.');return i<0?1:Math.pow(10,s.length-i-1);}
+
+function makeFDP(){
+  const v=fdpValue(),{n,d,dec,pct}=v,dir=pick(['f2d','d2p','p2d','f2p','d2f','p2f']);
+  const Pr={kind:'prop',steps:[]};
+  const pv=placeOf(dec),raw=FR(Math.round(dec*pv),pv);
+  const M={
+    f2d:{from:FR(n,d),to:'a decimal',move:'Divide top ÷ bottom',ans:decS(dec)},
+    d2p:{from:decS(dec),to:'a percent',move:'Move the decimal 2 places right',ans:pctS(pct)},
+    p2d:{from:pctS(pct),to:'a decimal',move:'Move the decimal 2 places left',ans:decS(dec)},
+    f2p:{from:FR(n,d),to:'a percent',move:'Divide top ÷ bottom, then × 100',ans:pctS(pct)},
+    d2f:{from:decS(dec),to:'a fraction',move:'Write it over its place value, then simplify',ans:FR(n,d)},
+    p2f:{from:pctS(pct),to:'a fraction',move:'Write it over 100, then simplify',ans:FR(n,d)}
+  }[dir];
+  Pr.startHTML=`Convert ${M.from} to ${M.to}.`;
+  const allMoves=['Divide top ÷ bottom','Move the decimal 2 places right','Move the decimal 2 places left','Write it over 100, then simplify','Write it over its place value, then simplify','Divide top ÷ bottom, then × 100'];
+  const moveWhy={f2d:'Fraction → decimal: <b>divide</b> top by bottom.',d2p:'Decimal → percent: <b>× 100</b>, so the decimal moves 2 places <b>right</b>.',p2d:'Percent → decimal: <b>÷ 100</b>, so the decimal moves 2 places <b>left</b>.',
+    f2p:'Fraction → percent: divide to get a decimal, <b>then × 100</b>.',d2f:'Decimal → fraction: write it over its <b>place value</b>, then simplify.',p2f:'Percent means <b>out of 100</b>. Write it over 100, then simplify.'}[dir];
+  const decoys=shuffle(allMoves.filter(m=>m!==M.move)).slice(0,2).map(m=>({html:m,why:moveWhy}));
+  Pr.steps.push(mcq('fdmove','What’s the move?','Fraction → decimal: divide. Decimal → percent: move right. Percent → decimal: move left. Percent → fraction: over 100.',M.move,decoys,[{note:M.move}]));
+  let wr=[];
+  if(dir==='f2d'||dir==='p2d')wr=[{html:decS(dec*10),why:`Count the places. The answer is <b>${decS(dec)}</b>.`},{html:decS(dec/10),why:`Count the places. The answer is <b>${decS(dec)}</b>.`},{html:'0.'+n+d,why:'Don’t just write the numbers next to each other. <b>Divide</b>.'}];
+  else if(dir==='d2p'||dir==='f2p')wr=[{html:pctS(pct/10),why:'Move the decimal <b>2</b> places right, not 1.'},{html:pctS(pct*10),why:'Move the decimal <b>2</b> places, not 3.'},{html:pctS(dec),why:'A percent is the decimal <b>× 100</b>.'}];
+  else wr=[{html:dir==='p2f'&&Number.isInteger(pct)?FR(pct,100):raw,why:'Right start. Now <b>simplify</b>.'},{html:FR(d,n),why:'Upside down. The part goes on <b>top</b>.'},{html:FR(Math.round(dec*pv),pv*10),why:'Count the place value again.'}];
+  if(dir==='d2f'||(dir==='p2f'&&!Number.isInteger(pct))){if(gcd(Math.round(dec*pv),pv)===1)wr[0]={html:FR(n,d*2),why:'Check the bottom number.'};}
+  Pr.steps.push(mcq('fdres','Which answer is right?','Do the move. Then check: does it make sense? Less than 1 should be under 100%.',M.ans,wr,[{html:`${M.from} = ${M.ans}`}]));
+  Pr.answerHTML=`${M.from} = ${M.ans}`;
+  return Pr;
+}
+function makeOdd(){
+  const {n,d,dec,pct}=fdpValue(),Pr={kind:'prop',steps:[]};
+  const forms=[{k:'f',html:FR(n,d)},{k:'d',html:decS(dec)},{k:'p',html:pctS(pct)}];
+  const bad=pick(['d','p','f']);
+  let wrongHTML,why;
+  if(bad==='d'){wrongHTML=decS(pick([dec/10,dec*10].filter(x=>x<10)));why=`${pctS(pct)} ÷ 100 = <b>${decS(dec)}</b>. The decimal is in the wrong place.`;}
+  else if(bad==='p'){wrongHTML=pctS(pick([pct/10,pct*10]));why=`${decS(dec)} × 100 = <b>${pctS(pct)}</b>. Move <b>2</b> places.`;}
+  else{wrongHTML=n===1?FR(n,d*2):FR(d,n);why=`${decS(dec)} is <b>${FR(n,d)}</b>. Divide top ÷ bottom to check.`;}
+  const shown=forms.map(f=>f.k===bad?{k:f.k,html:wrongHTML}:f);
+  Pr.startHTML=`Two of these are equal. One is not: <b>${shown.map(f=>f.html).join(' · ')}</b>`;
+  const kind={f:'the fraction',d:'the decimal',p:'the percent'};
+  Pr.steps.push({tag:'fdodd',prompt:'Which one does NOT match?',hint:'Turn them all into decimals. Fraction: divide. Percent: move 2 places left.',
+    options:shuffle(shown.map(f=>({html:f.html,ok:f.k===bad,why:`${f.html} matches another one. Turn all three into decimals and compare.`}))),
+    add:[{note:`${kind[bad]} is off`}]});
+  const good=forms.find(f=>f.k===bad).html;
+  Pr.steps.push(mcq('fdfix',`What should ${kind[bad]} be?`,'Use the two that match. Convert one of them.',good,[{html:wrongHTML,why},{html:bad==='f'?FR(n,d*10):bad==='d'?decS(dec*100):pctS(dec),why}],[{html:`${FR(n,d)} = ${decS(dec)} = ${pctS(pct)}`}]));
+  Pr.answerHTML=`${FR(n,d)} = ${decS(dec)} = ${pctS(pct)}`;
+  return Pr;
+}
+const RATE_T=[
+  {t:(q,T)=>`A car travels ${T} miles in ${q} hours.`,ask:'How many miles per hour?',per:'miles per hour',flip:'hours per mile',top:'miles',bot:'hours'},
+  {t:(q,T)=>`${q} movie tickets cost ${usd(T)}.`,ask:'What is the cost per ticket?',per:'per ticket',flip:'tickets per dollar',top:'dollars',bot:'tickets',money:true},
+  {t:(q,T)=>`A student reads ${T} pages in ${q} days.`,ask:'How many pages per day?',per:'pages per day',flip:'days per page',top:'pages',bot:'days'},
+  {t:(q,T)=>`A car goes ${T} miles on ${q} gallons of gas.`,ask:'How many miles per gallon?',per:'miles per gallon',flip:'gallons per mile',top:'miles',bot:'gallons'},
+  {t:(q,T)=>`${q} pounds of apples cost ${usd(T)}.`,ask:'What is the cost per pound?',per:'per pound',flip:'pounds per dollar',top:'dollars',bot:'pounds',money:true},
+  {t:(q,T)=>`A machine makes ${T} bracelets in ${q} hours.`,ask:'How many bracelets per hour?',per:'bracelets per hour',flip:'hours per bracelet',top:'bracelets',bot:'hours'}
+];
+const rateAns=(tp,r)=>tp.money?`${usd(r)} ${tp.per}`:`${nf(r)} ${tp.per}`;
+function makeRateWhole(){
+  const tp=pick(RATE_T),r=ri(3,15),q=ri(2,9),T=r*q,Pr={kind:'prop',steps:[]};
+  const Ts=tp.money?usd(T):T;
+  Pr.startHTML=`${tp.t(q,T)} ${tp.ask}`;
+  Pr.steps.push(mcq('urset','Which one finds the unit rate?',`Unit rate = how much for ONE. Divide by the ${tp.bot}.`,`${Ts} ÷ ${q}`,[
+    {html:`${q} ÷ ${Ts}`,why:`You want ${tp.top} for ONE of the ${tp.bot}. Divide <b>by the ${tp.bot}</b>.`},
+    {html:`${Ts} × ${q}`,why:'A unit rate <b>divides</b>. Make the second amount equal 1.'}],[{note:`${Ts} ÷ ${q}`}]));
+  const good=rateAns(tp,r);
+  Pr.steps.push(mcq('urres','What is the unit rate?','Do the division. Keep the units: top amount PER one bottom amount.',good,[
+    {html:tp.money?`${usd(r)} ${tp.flip}`:`${r} ${tp.flip}`,why:`The ${tp.top} go first: <b>${good}</b>.`},
+    {html:rateAns(tp,r+pick([-1,1])),why:`Check the division: ${Ts} ÷ ${q} = <b>${tp.money?usd(r):r}</b>.`}],[{html:good}],k=>rateAns(tp,r+k+1)));
+  Pr.answerHTML=good;return Pr;
+}
+const QTY=[{v:.5,h:FR(1,2),f:[1,2]},{v:.75,h:FR(3,4),f:[3,4]},{v:1.5,h:'1'+FR(1,2),f:[3,2]},{v:2.5,h:'2'+FR(1,2),f:[5,2]},{v:.25,h:FR(1,4),f:[1,4]},{v:1.5,h:'1.5'},{v:2.5,h:'2.5'},{v:.5,h:'0.5'}];
+const MEATS=['ham','turkey','roast beef','cheese','salmon','grapes'];
+function makeRateFrac(){
+  const Q=pick(QTY),r=pick([4,6,8,9,10,12,14,16]),T=r*Q.v,item=pick(MEATS),Pr={kind:'prop',steps:[]};
+  Pr.startHTML=`${Q.h} pounds of ${item} cost ${usd(T)}. What is the cost per pound?`;
+  Pr.steps.push(mcq('urset','Which one finds the cost per pound?','Price per pound = price ÷ pounds.',`${usd(T)} ÷ ${Q.h}`,[
+    {html:`${Q.h} ÷ ${usd(T)}`,why:'You want dollars for ONE pound. Divide <b>by the pounds</b>.'},
+    {html:`${usd(T)} × ${Q.h}`,why:'A unit rate <b>divides</b>.'}],[{note:`${usd(T)} ÷ ${Q.h}`}]));
+  if(Q.f){const [a,b]=Q.f;
+    Pr.steps.push(mcq('urfrac',`Dividing by ${FR(a,b)} is the same as…`,'Keep, change, flip: ÷ a fraction = × its flip.',`× ${FR(b,a)}`,[
+      {html:`× ${FR(a,b)}`,why:`Flip it first: ÷ ${FR(a,b)} = <b>× ${FR(b,a)}</b>.`},{html:`÷ ${FR(b,a)}`,why:`Change ÷ to <b>×</b>, then flip.`}],[{note:`${usd(T)} × ${FR(b,a)}`}]));}
+  const good=`${usd(r)} per pound`;
+  Pr.steps.push(mcq('urres','What is the cost per pound?','Less than 1 pound? The price per pound is MORE than the price you paid.',good,[
+    {html:`${usd(T*Q.v)} per pound`,why:`You multiplied by ${Q.h}. <b>Divide</b> by it.`},{html:`${usd(r+1)} per pound`,why:`Check: ${usd(r)} × ${Q.h} = ${usd(T)}. So it’s <b>${usd(r)}</b>.`}],[{html:good}],k=>`${usd(r+k+1)} per pound`));
+  Pr.answerHTML=good;return Pr;
+}
+function makeCompare(){
+  const items=shuffle(MEATS).slice(0,2),Pr={kind:'prop',steps:[]};
+  let ra,rb;do{ra=pick([4,6,8,9,10,12]);rb=pick([4,6,8,9,10,12]);}while(ra===rb);
+  const qa=pick([2,3,4,1.5,.5]),qb=pick([2,3,4,1.5,.5,5]),Ta=ra*qa,Tb=rb*qb;
+  const qh=q=>q===1.5?'1'+FR(1,2):q===.5?FR(1,2):String(q);
+  Pr.startHTML=`${qh(qa)} lb of ${items[0]} costs ${usd(Ta)}. ${qh(qb)} lb of ${items[1]} costs ${usd(Tb)}. Which is cheaper per pound?`;
+  const one=(name,T,q,r,i)=>mcq('urres',`Cost per pound of ${name}?`,'Price ÷ pounds.',`${usd(r)} per pound`,[
+    {html:`${usd(T*q)} per pound`,why:`Divide by the pounds: ${usd(T)} ÷ ${qh(q)} = <b>${usd(r)}</b>.`},{html:`${usd(r+2)} per pound`,why:`Check: ${usd(r)} × ${qh(q)} = ${usd(T)}.`}],[{html:`${name}: ${usd(r)} per pound`}],k=>`${usd(r+k+2)} per pound`);
+  Pr.steps.push(one(items[0],Ta,qa,ra),one(items[1],Tb,qb,rb));
+  const cheap=ra<rb?items[0]:items[1];
+  Pr.steps.push({tag:'urbest',prompt:'Which is the better buy per pound?',hint:'Compare the unit prices, not the totals. Lower per pound wins.',
+    options:shuffle(items.map(it=>({html:it,ok:it===cheap,why:`Compare per pound: ${items[0]} ${usd(ra)}, ${items[1]} ${usd(rb)}. <b>${cheap}</b> is lower.`}))),
+    add:[{note:`${cheap} is cheaper per pound`}]});
+  Pr.answerHTML=`${cheap}: ${usd(Math.min(ra,rb))} per pound`;return Pr;
+}
+function propParts(){
+  let p,q;do{p=ri(1,9);q=ri(2,12);}while(p===q||gcd(p,q)!==1);
+  let m1,m2;do{m1=ri(1,5);m2=ri(2,6);}while(m1===m2);
+  return [p*m1,q*m1,p*m2,q*m2];
+}
+function makeSolve(){
+  const N=propParts(),xi=ri(0,3),Pr={kind:'prop',steps:[]};
+  const sh=i=>i===xi?V('x'):nf(N[i]);
+  const fr=(a,b)=>fracHTML(sh(a),sh(b));
+  Pr.startHTML=`Solve: ${fr(0,1)} = ${fr(2,3)}`;
+  const diag={0:3,3:0,1:2,2:1},str={0:2,2:0,1:3,3:1};
+  const k=N[diag[xi]],o=[0,1,2,3].filter(i=>i!==xi&&i!==diag[xi]),P=N[o[0]]*N[o[1]];
+  const s=N[str[xi]],o2=[0,1,2,3].filter(i=>i!==xi&&i!==str[xi]),Q=N[o2[0]]*N[o2[1]];
+  const ans=P/k;
+  Pr.steps.push(mcq('xmult','Cross multiply. Which equation is right?','Multiply on the diagonals ✕, not straight across.',`${nf(k)}${V('x')} = ${nf(P)}`,[
+    {html:`${nf(s)}${V('x')} = ${nf(Q)}`,why:'That went straight across. Multiply <b>diagonally</b>.'},
+    {html:`${nf(k)}${V('x')} = ${nf(P+k)}`,why:`Check the multiplication: ${nf(N[o[0]])} × ${nf(N[o[1]])} = <b>${nf(P)}</b>.`}],[{note:'cross multiply ✕'},{html:`${nf(k)}${V('x')} = ${nf(P)}`}]));
+  Pr.steps.push(mcq('xdiv','Get x alone. What do you do to both sides?','x is multiplied by a number. Undo it.',`÷ ${nf(k)} both sides`,[
+    {html:`× ${nf(k)} both sides`,why:`x is <b>multiplied</b> by ${nf(k)}. Divide to undo it.`},{html:`− ${nf(k)} both sides`,why:`${nf(k)}${V('x')} means ${nf(k)} <b>times</b> x. Divide.`}],[{note:`÷ ${nf(k)} both sides`}]));
+  const good=`${V('x')} = ${nf(ans)}`;
+  Pr.steps.push(mcq('xres','So x is…','Divide. Then check: put it back in. Are the two fractions equal?',good,[
+    {html:`${V('x')} = ${nf(P*k)}`,why:`Divide: ${nf(P)} ÷ ${nf(k)} = <b>${nf(ans)}</b>.`},{html:`${V('x')} = ${nf(Math.round(Q/s*100)/100)}`,why:'That came from multiplying straight across.'}],[{html:good}],n=>`${V('x')} = ${nf(ans+n)}`));
+  Pr.answerHTML=good;return Pr;
+}
+const WP_T=[
+  {a:'cups of sugar',b:'cakes',t:(a,b)=>`A recipe uses ${a} cups of sugar for ${b} cakes.`,qa:b=>`How many cups of sugar for ${b} cakes?`,qb:a=>`How many cakes can you make with ${a} cups of sugar?`},
+  {a:'miles',b:'hours',t:(a,b)=>`A car travels ${a} miles in ${b} hours.`,qa:b=>`At the same rate, how far in ${b} hours?`,qb:a=>`How many hours to go ${a} miles?`},
+  {a:'dollars',b:'notebooks',t:(a,b)=>`${b} notebooks cost $${a}.`,qa:b=>`How much do ${b} notebooks cost?`,qb:a=>`How many notebooks can you buy with $${a}?`},
+  {a:'lemons',b:'cups of lemonade',t:(a,b)=>`${a} lemons make ${b} cups of lemonade.`,qa:b=>`How many lemons for ${b} cups?`,qb:a=>`How many cups do ${a} lemons make?`},
+  {a:'parts blue',b:'parts yellow',t:(a,b)=>`Green paint is ${a} parts blue to ${b} parts yellow.`,qa:b=>`How many parts blue go with ${b} parts yellow?`,qb:a=>`How many parts yellow go with ${a} parts blue?`},
+  {a:'pencils',b:'boxes',t:(a,b)=>`${b} boxes hold ${a} pencils.`,qa:b=>`How many pencils are in ${b} boxes?`,qb:a=>`How many boxes hold ${a} pencils?`}
+];
+function makeWord(){
+  const tp=pick(WP_T),[a1,b1,a2,b2]=propParts(),findA=Math.random()<.6,Pr={kind:'prop',steps:[]};
+  Pr.startHTML=`${tp.t(a1,b1)} ${findA?tp.qa(b2):tp.qb(a2)}`;
+  const X=V('x'),A2=findA?X:nf(a2),B2=findA?nf(b2):X;
+  const unitsLbl=fracHTML(tp.a,tp.b);
+  Pr.steps.push(mcq('wpset','Set up the proportion.',`Same units in the same spots: ${tp.a} on top both times.`,`${FR(a1,b1)} = ${fracHTML(A2,B2)}`,[
+    {html:`${FR(a1,b1)} = ${fracHTML(B2,A2)}`,why:`Keep the units lined up: <b>${tp.a}</b> on top on <b>both</b> sides.`},
+    {html:`${FR(b1,a1)} = ${fracHTML(A2,B2)}`,why:`Left side is upside down. ${tp.a} on top both times.`}],[{note:`${tp.a} ÷ ${tp.b}`},{html:`${FR(a1,b1)} = ${fracHTML(A2,B2)}`}]));
+  const k=findA?b1:a1,P=findA?a1*b2:b1*a2,ans=P/k;
+  const wrongK=findA?a1:b1,wrongP=findA?b1*b2:a1*a2;
+  Pr.steps.push(mcq('wpmult','Cross multiply.','Multiply on the diagonals ✕.',`${nf(k)}${X} = ${nf(P)}`,[
+    {html:`${nf(wrongK)}${X} = ${nf(wrongP)}`,why:'That went straight across. Multiply <b>diagonally</b>.'},
+    {html:`${nf(k)}${X} = ${nf(P+k)}`,why:`Check the multiplication: it’s <b>${nf(P)}</b>.`}],[{html:`${nf(k)}${X} = ${nf(P)}`}]));
+  const u=findA?tp.a:tp.b,uw=findA?tp.b:tp.a;
+  const good=`${findA&&tp.a==='dollars'?'$'+nf(ans):nf(ans)+' '+u}`;
+  Pr.steps.push(mcq('wpres','What’s the answer, with units?','Divide. Then label it: what were you finding?',good,[
+    {html:`${nf(ans)} ${uw}`,why:`The question asks for <b>${u}</b>.`},{html:findA&&tp.a==='dollars'?'$'+nf(P*k):`${nf(P*k)} ${u}`,why:`Divide: ${nf(P)} ÷ ${nf(k)} = <b>${nf(ans)}</b>.`}],[{html:good}],n=>findA&&tp.a==='dollars'?'$'+nf(ans+n):`${nf(ans+n)} ${u}`));
+  Pr.answerHTML=good;return Pr;
+}
+function makeScale(){
+  const Pr={kind:'prop',steps:[]},per=pick([5,10,20,25,50]),inch=pick([1,1,2,4]),miles=per*inch;
+  const toReal=Math.random()<.55;
+  const mapD=pick([1.5,2,2.5,3,3.5,4,5,6,7]),real=mapD*per;
+  const scaleTxt=`${inch} inch${inch>1?'es':''} = ${miles} miles`;
+  Pr.startHTML=toReal?`A map scale is ${scaleTxt}. Two towns are ${nf(mapD)} inches apart on the map. How far apart are they really?`
+    :`A map scale is ${scaleTxt}. Two towns are ${nf(real)} miles apart. How far apart are they on the map?`;
+  if(inch>1)Pr.steps.push(mcq('scunit','First: 1 inch stands for how many miles?',`Divide both sides of the scale by ${inch}.`,`1 inch = ${per} miles`,[
+    {html:`1 inch = ${miles*inch} miles`,why:`Divide by ${inch}: ${miles} ÷ ${inch} = <b>${per}</b>.`},{html:`1 inch = ${miles} miles`,why:`That’s ${inch} inches. Divide by ${inch} for <b>one</b> inch.`}],[{note:`1 inch = ${per} miles`}]));
+  Pr.steps.push(mcq('scset',toReal?'Map inches → real miles. What do you do?':'Real miles → map inches. What do you do?',
+    'Going to real life gets BIGGER: multiply. Going to the map gets SMALLER: divide.',toReal?`× ${per}`:`÷ ${per}`,[
+    {html:toReal?`÷ ${per}`:`× ${per}`,why:toReal?'Real distances are <b>bigger</b> than the map. Multiply.':'Map distances are <b>smaller</b>. Divide.'},{html:toReal?`+ ${per}`:`− ${per}`,why:'A scale <b>multiplies or divides</b>. It never adds.'}],[{note:toReal?`${nf(mapD)} × ${per}`:`${nf(real)} ÷ ${per}`}]));
+  const good=toReal?`${nf(real)} miles`:`${nf(mapD)} inches`;
+  Pr.steps.push(mcq('scres','How far, with units?','Check: does a map number look small and a real number look big?',good,[
+    {html:toReal?`${nf(real)} inches`:`${nf(mapD)} miles`,why:`You’re finding ${toReal?'real <b>miles</b>':'map <b>inches</b>'}.`},
+    {html:toReal?`${nf(mapD/per)} miles`:`${nf(real*per)} inches`,why:toReal?'Multiply, don’t divide.':'Divide, don’t multiply.'}],[{html:good}],n=>toReal?`${nf(real+per*n)} miles`:`${nf(mapD+n)} inches`));
+  Pr.answerHTML=good;return Pr;
+}
+function makeTable(){
+  const Pr={kind:'prop',steps:[]},k=pick([2,3,4,5,1.5,2.5,.5,6]),prop=Math.random()<.6;
+  const x0=ri(1,3),dx=ri(1,3),xs=[x0,x0+dx,x0+2*dx,x0+3*dx];
+  let ys=xs.map(x=>x*k),broke=-1;
+  if(!prop){if(Math.random()<.5){const b=pick([1,2,3]);ys=xs.map(x=>x*k+b);}else{broke=ri(1,3);ys[broke]+=pick([1,2]);}}
+  const tbl=`<table class="rules" style="max-width:360px;margin:8px auto 0"><tr><th>x</th>${xs.map(x=>`<td>${nf(x)}</td>`).join('')}</tr><tr><th>y</th>${ys.map(y=>`<td>${nf(y)}</td>`).join('')}</tr></table>`;
+  Pr.startHTML=`Is this table proportional? If it is, find k in y = k${V('x')}.${tbl}`;
+  Pr.steps.push(mcq('ptest','How do you test it?','Proportional means y ÷ x is the SAME for every pair.','Divide y ÷ x for every pair',[
+    {html:'Check that y goes up',why:'Going up isn’t enough. <b>y ÷ x</b> must be the same every time.'},
+    {html:'Subtract y − x for every pair',why:'Proportional is about <b>dividing</b>: y ÷ x stays the same.'}],[{note:'y ÷ x each pair'}]));
+  const ratios=xs.map((x,i)=>nf(Math.round(ys[i]/x*100)/100));
+  Pr.steps.push({tag:'pyes',prompt:`y ÷ x gives ${ratios.join(', ')}. Proportional?`,hint:'All the same number? Yes. Any different? No.',
+    options:[{html:'Yes, proportional',ok:prop,why:'The numbers are <b>not all the same</b>. Not proportional.'},{html:'No, not proportional',ok:!prop,why:'Every pair gives the <b>same</b> number. That’s proportional.'}],
+    add:[{note:prop?'same every time → proportional':'not the same → not proportional'}]});
+  if(prop){
+    const good=`y = ${nf(k)}${V('x')}`;
+    Pr.steps.push(mcq('pk','What is the equation?','k is the number y ÷ x gave you every time.',good,[
+      {html:`y = ${nf(Math.round(1/k*100)/100)}${V('x')}`,why:'That’s x ÷ y. k is <b>y ÷ x</b>.'},{html:`y = ${V('x')} + ${nf(ys[0]-xs[0])}`,why:'Proportional means <b>multiply</b> by k, not add.'}],[{html:good}],n=>`y = ${nf(k+n)}${V('x')}`));
+    Pr.answerHTML=`Proportional · ${good}`;
+  }else{
+    Pr.steps.push({tag:'pwhy',prompt:'Why isn’t it proportional?',hint:'What does the test check?',
+      options:shuffle([{html:'y ÷ x is not the same every time',ok:true},{html:'x doesn’t start at 1',why:'Tables can start anywhere. The test is <b>y ÷ x</b>.'},{html:'The y numbers are too big',why:'Size doesn’t matter. The test is <b>y ÷ x</b>.'}]),
+      add:[{note:'y ÷ x changes'}]});
+    Pr.answerHTML='Not proportional: y ÷ x changes';
+  }
+  return Pr;
+}
+const PROP_MAKERS={fdp:makeFDP,odd:makeOdd,rate:makeRateWhole,rfrac:makeRateFrac,cmp:makeCompare,solve:makeSolve,word:makeWord,scale:makeScale,table:makeTable};
+
 /* ---------- storage ---------- */
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.players)return s;}catch(e){}return {players:{},last:''};}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(store));}catch(e){}}
@@ -456,6 +690,7 @@ function startRound(beltId,trackArg){
   const problems=[];
   for(let i=0;i<ROUND;i++){
     if(track==='rot')problems.push(makeRot(pick(b?b.rot:[90,180,270])));
+    else if(track==='prop')problems.push(PROP_MAKERS[pick(b?b.p:Object.keys(PROP_MAKERS))]());
     else problems.push(makeProblem(pick(b?b.types:['A','B','C','C','D','D']),Math.random()<(b?b.right:.3)));
   }
   state.track=track;
@@ -464,7 +699,7 @@ function startRound(beltId,trackArg){
 }
 function resetProblem(){
   const R=state.round,Pr=R.problems[R.idx];
-  Object.assign(R,{step:0,pad:[Pr.kind==='rot'?{html:''}:{line:Pr.start,swap:Pr.rightSide}],fresh:99,wrong:[],clean:true,done:false,fb:null,hint:false,g:{mid:null,dot:null,shade:null,px:null,py:null},gtries:0,ptries:0});
+  Object.assign(R,{step:0,pad:[Pr.kind?{html:''}:{line:Pr.start,swap:Pr.rightSide}],fresh:99,wrong:[],clean:true,done:false,fb:null,hint:false,g:{mid:null,dot:null,shade:null,px:null,py:null},gtries:0,ptries:0});
 }
 function checkPlot(){
   const R=state.round,Pr=curP(),g=R.g;
@@ -540,10 +775,10 @@ function topBar(){
 function viewLogin(){
   const names=Object.keys(store.players);
   return `<section class="card">
-    <p class="eyebrow">Unit 2 · Inequalities</p>
+    <p class="eyebrow">Math 7 · Belt training</p>
     <h1 class="title">Inequality<br><span>Dojo</span></h1>
-    <p class="lede">Earn belts in inequalities and rotations, one move at a time. Get ${PASS} of ${ROUND} problems clean to get promoted.</p>
-    <div class="beltline">${BELTS.map(b=>beltHTML(b,0)).join('')}</div>
+    <p class="lede">Earn belts in inequalities, rotations, and proportions &amp; percents, one move at a time. Get ${PASS} of ${ROUND} problems clean to get promoted.</p>
+    <div class="beltline">${BELTS.filter(b=>b.track==='ineq').map(b=>beltHTML(b,0)).join('')}</div>
   </section>
   <section class="card">
     <h2>Who’s training?</h2>
@@ -572,6 +807,7 @@ function viewTopics(){
     <div class="topics">
       ${card('ineq',`−2<i>g</i> + 4<span class="sym">≥</span>−18`,'Solve it and graph it. Pick the box, plus or minus, times or divide, flip?, then draw it.')}
       ${card('rot',`<i>G</i>(−5, −1) turned 180°`,'Turn points around the origin. Name the turn, swap, change signs, then plot it.')}
+      ${card('prop',`${fracHTML('3','4')} = 0.75 = 75%`,'Unit 4 in class. Convert, find unit rates, cross multiply, map scales and tables.')}
     </div></section>
   <div class="row"><button class="link" data-act="switch">Switch trainee</button></div>`;
 }
@@ -591,7 +827,7 @@ function viewMap(){
       <button class="btn" data-act="openmat" data-track="${tr}">Open mat: practice</button></div>
       <ul class="belts">${rows}</ul></section>`;
   };
-  const agg={};Object.entries(p.misses).forEach(([t,n])=>{if((state.track==='rot')!==ROT_TAGS.includes(t))return;const l=MISS[t]||t;agg[l]=(agg[l]||0)+n;});
+  const agg={};Object.entries(p.misses).forEach(([t,n])=>{if((TAG_TRACK[t]||'ineq')!==state.track)return;const l=MISS[t]||t;agg[l]=(agg[l]||0)+n;});
   const weak=Object.entries(agg).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,3);
   return `<div class="row" style="justify-content:space-between;align-items:center">
     <p class="fine" style="flex:1 1 300px">Each belt test is ${ROUND} problems. Get ${PASS} clean (no misses) to earn the belt. Open mat is practice with no belt on the line.</p>
@@ -637,6 +873,10 @@ function viewRound(){
       ${gridSVG(Pr,null,true)}
       <p class="fine" style="text-align:center">The dashed lines show the turn around the origin.</p>
       <div class="row"><button class="btn primary" data-act="next">${R.idx+1<R.problems.length?'Next problem':'See results'}</button></div></section>`;
+  }else if(R.done&&Pr.kind==='prop'){
+    area=`<section class="card">${fbHTML()}
+      <div class="answer"><span class="ring">${Pr.answerHTML}</span></div>
+      <div class="row"><button class="btn primary" data-act="next">${R.idx+1<R.problems.length?'Next problem':'See results'}</button></div></section>`;
   }else if(!R.done&&step&&step.kind==='plot'){
     const g=R.g,ready=g.px!==null&&g.py!==null;
     area=`<section class="card"><p class="prompt">Plot ${V(Pr.name)}′${pt(Pr.ax,Pr.ay)}. Tap its spot on the grid.</p>
@@ -671,7 +911,7 @@ function viewRound(){
   return `<div class="roundhead"><div class="rh-left">${belt?beltHTML(belt,0)+belt.name:'Open mat · '+TRACKS[R.track]} · Problem ${R.idx+1} of ${ROUND}</div><div class="slots" role="img" aria-label="${R.results.filter(Boolean).length} clean so far">${slots}</div></div>
   <section class="card">
     <ul class="phases">${phasesHTML(Pr,R.step,R.done)}</ul>
-    ${isRot?`<div class="problem rot">${Pr.startHTML}</div>`:`<div class="problem">${lineHTML(Pr.start,Pr.rightSide)}</div>`}
+    ${Pr.startHTML?`<div class="problem rot">${Pr.startHTML}</div>`:`<div class="problem">${lineHTML(Pr.start,Pr.rightSide)}</div>`}
     <div class="pad">${pad||'<span class="empty">Your work shows up here, one line at a time.</span>'}</div>
   </section>${area}`;
 }
@@ -713,6 +953,24 @@ function cheatHTML(){
       <tr><td>Half (180° either way)</td><td>change both</td><td>(−2, −5)</td></tr>
       <tr><td>Quarter ↻ (90° cw or 270° ccw)</td><td>swap, change second</td><td>(5, −2)</td></tr>
     </table></div>
+    <h2 style="margin-top:8px">Proportions &amp; percents</h2>
+    <div style="overflow-x:auto"><table class="rules">
+      <tr><th>Change</th><th>What to do</th><th>Example</th></tr>
+      <tr><td>Fraction → decimal</td><td>Divide top ÷ bottom</td><td>${fracHTML('3','4')} → 0.75</td></tr>
+      <tr><td>Decimal → percent</td><td>Move 2 places right</td><td>0.62 → 62%</td></tr>
+      <tr><td>Percent → decimal</td><td>Move 2 places left</td><td>45% → 0.45</td></tr>
+      <tr><td>Decimal → fraction</td><td>Over its place value, simplify</td><td>0.35 → ${fracHTML('35','100')} → ${fracHTML('7','20')}</td></tr>
+      <tr><td>Percent → fraction</td><td>Over 100, simplify</td><td>45% → ${fracHTML('9','20')}</td></tr>
+    </table></div>
+    <ol class="order">
+      <li><b>Unit rate:</b> divide by the amount you want ONE of. 180 miles in 3 hours → 180 ÷ 3 = 60 miles per hour.</li>
+      <li><b>÷ a fraction:</b> flip it and multiply. ÷ ${fracHTML('3','4')} = × ${fracHTML('4','3')}.</li>
+      <li><b>Better buy:</b> compare the price per ONE, not the totals.</li>
+      <li><b>Solve a proportion:</b> multiply on the diagonals ✕, then divide. ${fracHTML('<i>x</i>','5')} = ${fracHTML('12','15')} → 15<i>x</i> = 60 → <i>x</i> = 4.</li>
+      <li><b>Word problems:</b> same units in the same spots on both sides.</li>
+      <li><b>Map scale:</b> map → real, multiply. Real → map, divide.</li>
+      <li><b>Proportional table:</b> y ÷ x is the same every time. That number is k, and y = k<i>x</i>.</li>
+    </ol>
   </div></div>`;
 }
 let lastStepKey=null;
@@ -739,7 +997,7 @@ function sayable(h){return String(h).replace(/<span class="frac"><span>(.*?)<\/s
 function speakStep(){
   if(!CAN_SPEAK||!state.round)return;
   const R=state.round,Pr=curP(),S=curS();
-  const parts=[Pr.kind==='rot'?Pr.startHTML:lineHTML(Pr.start,Pr.rightSide)];
+  const parts=[Pr.startHTML||lineHTML(Pr.start,Pr.rightSide)];
   if(S&&!R.done){parts.push(S.kind==='graph'?'Draw it on the number line.':S.kind==='plot'?'Plot the point on the grid.':S.prompt);if(S.options)parts.push('Choices: '+S.options.map(o=>o.html).join('. Or, '));}
   if(R.fb)parts.push(R.fb.text);
   try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(parts.map(sayable).join('. '));u.rate=0.92;speechSynthesis.speak(u);}catch(e){}
