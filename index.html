@@ -208,9 +208,17 @@ const BELTS=[
   {id:'p-blue',  track:'prop',name:'Blue Belt',  bc:'var(--belt-blue)',  bb:'var(--bar-black)', p:['solve'], skill:'Solve a proportion · cross multiply'},
   {id:'p-purple',track:'prop',name:'Purple Belt',bc:'var(--belt-purple)',bb:'var(--bar-black)', p:['word'], skill:'Proportion word problems'},
   {id:'p-brown', track:'prop',name:'Brown Belt', bc:'var(--belt-brown)', bb:'var(--bar-black)', p:['scale'], skill:'Map scales'},
-  {id:'p-black', track:'prop',name:'Black Belt', bc:'var(--belt-black)', bb:'var(--bar-red)',   p:['table','table','solve','word','rfrac','fdp'], skill:'Proportional tables and k · plus review'}
+  {id:'p-black', track:'prop',name:'Black Belt', bc:'var(--belt-black)', bb:'var(--bar-red)',   p:['table','table','solve','word','rfrac','fdp'], skill:'Proportional tables and k · plus review'},
+  {id:'c-white', track:'pct',name:'White Belt', bc:'var(--belt-white)', bb:'var(--bar-black)', p:['tax','tax','afford'], skill:'Sales tax · final bill · enough money?'},
+  {id:'c-yellow',track:'pct',name:'Yellow Belt',bc:'var(--belt-yellow)',bb:'var(--bar-black)', p:['tip'], skill:'Tips · tip and total'},
+  {id:'c-orange',track:'pct',name:'Orange Belt',bc:'var(--belt-orange)',bb:'var(--bar-black)', p:['comm','comm','crate'], skill:'Commission · amount and rate'},
+  {id:'c-green', track:'pct',name:'Green Belt', bc:'var(--belt-green)', bb:'var(--bar-black)', p:['markup'], skill:'Markup · retail price'},
+  {id:'c-blue',  track:'pct',name:'Blue Belt',  bc:'var(--belt-blue)',  bb:'var(--bar-black)', p:['disc'], skill:'Discount · sale price'},
+  {id:'c-purple',track:'pct',name:'Purple Belt',bc:'var(--belt-purple)',bb:'var(--bar-black)', p:['inc'], skill:'Percent increase'},
+  {id:'c-brown', track:'pct',name:'Brown Belt', bc:'var(--belt-brown)', bb:'var(--bar-black)', p:['dec'], skill:'Percent decrease'},
+  {id:'c-black', track:'pct',name:'Black Belt', bc:'var(--belt-black)', bb:'var(--bar-red)',   p:['inc','dec','inc','dec','tax','afford','tip','comm','crate','markup','disc'], skill:'Everything · up or down, more or less'}
 ];
-const TRACKS={ineq:'Inequalities',rot:'Rotations',prop:'Proportions & %'};
+const TRACKS={ineq:'Inequalities',rot:'Rotations',prop:'Proportions & %',pct:'Percent Problems'};
 const BOX={A:'Just + or −',B:'Just × or ÷',C:'Both: two steps',D:'Parentheses'};
 const BOXWHY={
   A:'Only + or − on the letter. That is <b>Box A</b>.',
@@ -221,15 +229,19 @@ const BOXWHY={
 const PHASE={box:'Pick box',expand:'Multiply in',pm:'Plus / minus',pmres:'Plus / minus',td:'Times / divide',flip:'Times / divide',tdres:'Times / divide',turn:'Turn around',graph:'Draw it',
   rtype:'Name the turn',rswap:'Swap',rsign:'Change signs',plot:'Plot it',
   fdmove:'The move',fdres:'Answer',fdodd:'Spot it',fdfix:'Fix it',urset:'Set it up',urfrac:'Flip & multiply',urres:'Unit rate',urbest:'Better buy',
-  xmult:'Cross multiply',xdiv:'Get x alone',xres:'Answer',wpset:'Set it up',wpmult:'Cross multiply',wpres:'Answer',scunit:'1 inch =',scset:'× or ÷',scres:'Answer',ptest:'The test',pyes:'Proportional?',pk:'Find k',pwhy:'Why not'};
+  xmult:'Cross multiply',xdiv:'Get x alone',xres:'Answer',wpset:'Set it up',wpmult:'Cross multiply',wpres:'Answer',scunit:'1 inch =',scset:'× or ÷',scres:'Answer',ptest:'The test',pyes:'Proportional?',pk:'Find k',pwhy:'Why not',
+  pcdec:'% → decimal',pcamt:'Find the amount',pctot:'Total',pcyes:'Enough?',pcfrac:'Set it up',pcrate:'Rate',chdir:'Up or down',chdiff:'Subtract',chfrac:'Set it up',chres:'Percent'};
 const MISS={box:'Picking the box',expand:'Multiplying into ( )',pm:'Plus or minus step',pmres:'Plus or minus step',td:'Times or divide step',flip:'The flip rule',tdres:'Times or divide step',turn:'Turning it around',graph:'Graphing',
   rtype:'Naming the turn (rotations)',rswap:'Swapping (rotations)',rsign:'Changing signs (rotations)',plot:'Plotting points',
   fdmove:'Picking the conversion move',fdres:'Converting fractions, decimals, %',fdodd:'Spotting the mismatch',fdfix:'Fixing the mismatch',
   urset:'Setting up a unit rate',urfrac:'Dividing by a fraction',urres:'Unit rate answers',urbest:'Picking the better buy',
   xmult:'Cross multiplying',xdiv:'Getting x alone',xres:'Proportion answers',wpset:'Setting up word problems',wpmult:'Cross multiplying (word problems)',wpres:'Word problem answers and units',
-  scunit:'Finding what 1 inch means',scset:'Scale: × or ÷',scres:'Scale answers and units',ptest:'How to test a table',pyes:'Is it proportional?',pk:'Finding k',pwhy:'Why it isn’t proportional'};
+  scunit:'Finding what 1 inch means',scset:'Scale: × or ÷',scres:'Scale answers and units',ptest:'How to test a table',pyes:'Is it proportional?',pk:'Finding k',pwhy:'Why it isn’t proportional',
+  pcdec:'Percent to decimal',pcamt:'Finding the tax, tip or discount amount',pctot:'Add or subtract for the total',pcyes:'Comparing to the budget',pcfrac:'Setting up part ÷ whole',pcrate:'Finding the rate (× 100)',
+  chdir:'Increase or decrease?',chdiff:'Subtracting old and new',chfrac:'Dividing by the original',chres:'Percent of change answers'};
 const TAG_TRACK={rtype:'rot',rswap:'rot',rsign:'rot',plot:'rot'};
 'fdmove fdres fdodd fdfix urset urfrac urres urbest xmult xdiv xres wpset wpmult wpres scunit scset scres ptest pyes pk pwhy'.split(' ').forEach(t=>TAG_TRACK[t]='prop');
+'pcdec pcamt pctot pcyes pcfrac pcrate chdir chdiff chfrac chres'.split(' ').forEach(t=>TAG_TRACK[t]='pct');
 const PRAISE=['Right.','Clean move.','Yes.','That’s it.','Good.'];
 
 /* ---------- helpers ---------- */
@@ -671,6 +683,98 @@ function makeTable(){
   }
   return Pr;
 }
+/* ---------- percent problems: tax, tip, commission, markup, discount, percent change ---------- */
+const cents=x=>Math.round(x*100+1e-9)/100;
+const money=x=>{x=cents(x);return '$'+(Number.isInteger(x)?x.toLocaleString('en-US'):x.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}));};
+const r1d=x=>Math.round(x*10+1e-9)/10;
+const P_KIND={
+  tax:{who:()=>pick(['Kasu','Kirby','Ben','Ava','Mia']),item:()=>pick(['a chair','a bike','a stereo','a jacket','a video game','headphones']),
+    price:()=>pick([25,48,110,315,899,64.99,129.5,250]),rate:()=>pick([4,5,6,6.5,7,7.25,8]),
+    word:'sales tax',amtName:'tax',totName:'final bill',sign:1},
+  tip:{price:()=>pick([15.5,24,36,42.5,58,70,86,120]),rate:()=>pick([15,18,20,25]),word:'tip',amtName:'tip',totName:'total with tip',sign:1},
+  markup:{price:()=>pick([8,12.5,20,35,50,64,120,240]),rate:()=>pick([25,40,50,60,75,100]),word:'markup',amtName:'markup',totName:'retail price',sign:1},
+  disc:{price:()=>pick([45,59.99,80,120,149.5,372.5,64,250]),rate:()=>pick([10,15,20,25,30,40,50,60]),word:'discount',amtName:'discount',totName:'sale price',sign:-1},
+  comm:{price:()=>pick([250,900,2500,12500,25000,4800,36000]),rate:()=>pick([3,5,6,8,10,12,15]),word:'commission',amtName:'commission',totName:null,sign:0}
+};
+function decStep(rate){
+  const d=rate/100;
+  return mcq('pcdec',`Change ${nf(rate)}% to a decimal.`,'Percent → decimal: move the decimal 2 places left.',decS(d),[
+    {html:decS(d*10),why:`Move <b>2</b> places left: ${nf(rate)}% = <b>${decS(d)}</b>.`},
+    {html:decS(rate),why:'Percent means <b>out of 100</b>. Divide by 100 first.'},
+    {html:decS(d/10),why:`Only <b>2</b> places, not 3: ${nf(rate)}% = <b>${decS(d)}</b>.`}],[{note:`${nf(rate)}% = ${decS(d)}`}]);
+}
+function makeMoney(kind,afford){
+  const K=P_KIND[kind],price=K.price(),rate=K.rate(),amt=cents(price*rate/100),Pr={kind:'prop',steps:[]};
+  const tot=cents(price+K.sign*amt);
+  const q={
+    tax:()=>{const w=K.who(),it=K.item();return afford?null:`${w} is buying ${it} for ${money(price)}. Sales tax is ${nf(rate)}%. What is the final bill?`;},
+    tip:()=>`A meal costs ${money(price)}. You leave a${/^18$|^8/.test(String(rate))?'n':''} ${nf(rate)}% tip. What is the tip, and the total?`,
+    markup:()=>`A ${price<25?'t-shirt':price<60?'vacuum cleaner':'TV'}’s wholesale price is ${money(price)}. The store’s markup is ${nf(rate)}%. What is the markup, and the retail price?`,
+    disc:()=>`${price>300?'A ring':price>100?'A bike':'A jacket'} costs ${money(price)}. It is on sale for ${nf(rate)}% off. What is the sale price?`,
+    comm:()=>`Tom earns ${nf(rate)}% commission. He sells ${price>=10000?'a car':price>=2000?'furniture':'a TV'} for ${money(price)}. How much commission does he make?`
+  }[kind];
+  let budget=0;
+  if(afford){budget=Math.random()<.5?Math.ceil(tot):Math.max(1,Math.floor(price+amt/2));
+    Pr.startHTML=`Milly has ${money(budget)}. A shirt costs ${money(price)} plus ${nf(rate)}% sales tax. Does she have enough?`;}
+  else Pr.startHTML=q();
+  Pr.steps.push(decStep(rate));
+  const d=rate/100;
+  Pr.steps.push(mcq('pcamt',`Find the ${K.amtName}.`,`${K.amtName[0].toUpperCase()+K.amtName.slice(1)} = price × the decimal. Round to the nearest cent.`,`${money(price)} × ${decS(d)} = ${money(amt)}`,[
+    {html:`${money(price)} × ${decS(d)} = ${money(cents(amt*10))}`,why:`Check the decimal: it’s ${decS(d)}, so the ${K.amtName} is <b>${money(amt)}</b>.`},
+    {html:`${money(price)} ÷ ${decS(d)} = ${money(cents(price/d))}`,why:'Find a percent OF a number: <b>multiply</b>.'},
+    {html:`${money(price)} × ${decS(d)} = ${money(cents(amt+1))}`,why:`Check the multiplication: <b>${money(amt)}</b>.`}],[{html:`${K.amtName}: ${money(amt)}`}]));
+  if(K.sign!==0){
+    const op=K.sign>0?'+':'−';
+    const why=K.sign>0?`${kind==='markup'?'A markup':kind==='tip'?'A tip':'Tax'} is <b>added</b> to the price.`:'A discount <b>takes money off</b> the price.';
+    Pr.steps.push(mcq('pctot',`Now the ${K.totName}.`,K.sign>0?'Add it to the price.':'Subtract it from the price.',`${money(price)} ${op} ${money(amt)} = ${money(tot)}`,[
+      {html:`${money(price)} ${K.sign>0?'−':'+'} ${money(amt)} = ${money(cents(price-K.sign*amt))}`,why},
+      {html:`${money(amt)}`,why:`That’s just the ${K.amtName}. The question wants the <b>${K.totName}</b>.`},
+      {html:`${money(price)} ${op} ${money(amt)} = ${money(cents(tot+(K.sign>0?1:-1)*.1))}`,why:`Line up the decimals: <b>${money(tot)}</b>.`}],[{html:`${K.totName}: ${money(tot)}`}]));
+  }
+  if(afford){const ok=tot<=budget;
+    Pr.steps.push({tag:'pcyes',prompt:`The total is ${money(tot)}. She has ${money(budget)}. Enough?`,hint:'Compare the total WITH tax to the money she has.',
+      options:[{html:'Yes, enough',ok,why:`${money(tot)} is <b>more</b> than ${money(budget)}. Not enough.`},{html:'No, not enough',ok:!ok,why:`${money(tot)} is <b>less</b> than ${money(budget)}. She has enough.`}],
+      add:[{note:ok?'enough':'not enough'}]});
+    Pr.answerHTML=`${money(tot)} · ${ok?'Yes, enough':'Not enough'}`;
+  }else Pr.answerHTML=K.sign===0?`Commission: ${money(amt)}`:`${K.amtName} ${money(amt)} · ${K.totName} ${money(tot)}`;
+  return Pr;
+}
+function makeCommRate(){
+  let sales,rate;do{sales=pick([250,400,500,800,1200,2000,2500,5000]);rate=pick([4,5,8,10,12,15,20,25]);}while(!Number.isInteger(sales*rate/100));
+  const c=sales*rate/100,Pr={kind:'prop',steps:[]};
+  Pr.startHTML=`Curt made ${money(c)} in commission. His total sales were ${money(sales)}. What was his rate of commission?`;
+  Pr.steps.push(mcq('pcfrac','Set up the fraction.','Rate = part ÷ whole. The commission is the part. Total sales is the whole.',FR(c,sales),[
+    {html:FR(sales,c),why:'Part on top: the <b>commission</b> goes over the total sales.'},{html:FR(c,sales+c),why:'The whole is just the <b>total sales</b>.'}],[{html:`${FR(c,sales)} × 100%`}]));
+  Pr.steps.push(mcq('pcrate','What is the rate?','Divide, then × 100 to make it a percent.',`${nf(rate)}%`,[
+    {html:`${nf(rate/100)}%`,why:`${nf(c)} ÷ ${nf(sales)} = ${decS(rate/100)}. Now <b>× 100</b>: ${nf(rate)}%.`},
+    {html:`${nf(r1d(sales/c*100))}%`,why:'Upside down. Commission ÷ sales.'}],[{html:`${nf(rate)}%`}],n=>`${nf(rate+n)}%`));
+  Pr.answerHTML=`${nf(rate)}% commission`;return Pr;
+}
+const CH_UNITS=['ft','hours','miles','grams','tons','minutes','inches','degrees'];
+function makeChange(dir){
+  const u=pick(CH_UNITS);let a,b;
+  do{a=ri(10,200);b=dir==='inc'?ri(a+1,a*5):ri(Math.ceil(a/6),a-1);}while(a===b);
+  const diff=Math.abs(b-a),pct=r1d(diff/a*100),inc=b>a,Pr={kind:'prop',steps:[]};
+  const lbl=inc?'increase':'decrease';
+  Pr.startHTML=`From ${a} ${u} to ${b} ${u}. Find the percent of change to the nearest tenth. Increase or decrease?`;
+  Pr.steps.push({tag:'chdir',prompt:'Did it go up or down?',hint:'Bigger at the end = increase. Smaller = decrease.',
+    options:[{html:'Increase',ok:inc,why:`${b} is <b>less</b> than ${a}. It went down.`},{html:'Decrease',ok:!inc,why:`${b} is <b>more</b> than ${a}. It went up.`}],add:[{note:lbl}]});
+  Pr.steps.push(mcq('chdiff','How much did it change?','Subtract: bigger − smaller. Check it by adding back.',`${Math.max(a,b)} − ${Math.min(a,b)} = ${diff}`,[
+    {html:`${Math.max(a,b)} − ${Math.min(a,b)} = ${diff-1}`,why:`Check the subtraction: ${Math.min(a,b)} + ${diff} = ${Math.max(a,b)}. It’s <b>${diff}</b>.`},
+    {html:`${Math.max(a,b)} − ${Math.min(a,b)} = ${diff+10}`,why:`Check the subtraction: it’s <b>${diff}</b>.`}],[{html:`change: ${diff} ${u}`}]));
+  Pr.steps.push(mcq('chfrac','Set up the fraction.','Change ÷ ORIGINAL (the starting number), then × 100.',`${FR(diff,a)} × 100%`,[
+    {html:`${FR(diff,b)} × 100%`,why:`Divide by the <b>original</b> amount, ${a}. That’s where it started.`},
+    {html:`${FR(b,a)} × 100%`,why:'Use the <b>change</b> on top, not the new amount.'}],[{html:`${FR(diff,a)} × 100%`}]));
+  const good=`${nf(pct)}% ${lbl}`;
+  Pr.steps.push(mcq('chres','What is the percent of change?','Divide, × 100, round to the nearest tenth. Say increase or decrease.',good,[
+    {html:`${nf(r1d(diff/b*100))}% ${lbl}`,why:`That divided by ${b}. Divide by the original, <b>${a}</b>.`},
+    {html:`${nf(r1d(b/a*100))}% ${lbl}`,why:'That used the new amount. Use the <b>change</b>.'},
+    {html:`${nf(pct)}% ${inc?'decrease':'increase'}`,why:`Right number, wrong word. It went ${inc?'<b>up</b>':'<b>down</b>'}.`},
+    {html:`${nf(Math.round(diff/a*1000)/1000)}% ${lbl}`,why:'Don’t forget <b>× 100</b>.'}],[{html:good}],n=>`${nf(r1d(pct+n))}% ${lbl}`));
+  Pr.answerHTML=good;return Pr;
+}
+const PCT_MAKERS={tax:()=>makeMoney('tax',false),afford:()=>makeMoney('tax',true),tip:()=>makeMoney('tip'),comm:()=>makeMoney('comm'),crate:makeCommRate,
+  markup:()=>makeMoney('markup'),disc:()=>makeMoney('disc'),inc:()=>makeChange('inc'),dec:()=>makeChange('dec')};
 const PROP_MAKERS={fdp:makeFDP,odd:makeOdd,rate:makeRateWhole,rfrac:makeRateFrac,cmp:makeCompare,solve:makeSolve,word:makeWord,scale:makeScale,table:makeTable};
 
 /* ---------- storage ---------- */
@@ -691,6 +795,7 @@ function startRound(beltId,trackArg){
   for(let i=0;i<ROUND;i++){
     if(track==='rot')problems.push(makeRot(pick(b?b.rot:[90,180,270])));
     else if(track==='prop')problems.push(PROP_MAKERS[pick(b?b.p:Object.keys(PROP_MAKERS))]());
+    else if(track==='pct')problems.push(PCT_MAKERS[pick(b?b.p:Object.keys(PCT_MAKERS))]());
     else problems.push(makeProblem(pick(b?b.types:['A','B','C','C','D','D']),Math.random()<(b?b.right:.3)));
   }
   state.track=track;
@@ -777,7 +882,7 @@ function viewLogin(){
   return `<section class="card">
     <p class="eyebrow">Math 7 · Belt training</p>
     <h1 class="title">Inequality<br><span>Dojo</span></h1>
-    <p class="lede">Earn belts in inequalities, rotations, and proportions &amp; percents, one move at a time. Get ${PASS} of ${ROUND} problems clean to get promoted.</p>
+    <p class="lede">Earn belts in inequalities, rotations, proportions, and percent problems, one move at a time. Get ${PASS} of ${ROUND} problems clean to get promoted.</p>
     <div class="beltline">${BELTS.filter(b=>b.track==='ineq').map(b=>beltHTML(b,0)).join('')}</div>
   </section>
   <section class="card">
@@ -808,6 +913,7 @@ function viewTopics(){
       ${card('ineq',`−2<i>g</i> + 4<span class="sym">≥</span>−18`,'Solve it and graph it. Pick the box, plus or minus, times or divide, flip?, then draw it.')}
       ${card('rot',`<i>G</i>(−5, −1) turned 180°`,'Turn points around the origin. Name the turn, swap, change signs, then plot it.')}
       ${card('prop',`${fracHTML('3','4')} = 0.75 = 75%`,'Unit 4 in class. Convert, find unit rates, cross multiply, map scales and tables.')}
+      ${card('pct',`$25 + 6.5% tax = ?`,'Tax, tip, commission, markup, discount, and percent increase or decrease.')}
     </div></section>
   <div class="row"><button class="link" data-act="switch">Switch trainee</button></div>`;
 }
@@ -970,6 +1076,14 @@ function cheatHTML(){
       <li><b>Word problems:</b> same units in the same spots on both sides.</li>
       <li><b>Map scale:</b> map → real, multiply. Real → map, divide.</li>
       <li><b>Proportional table:</b> y ÷ x is the same every time. That number is k, and y = k<i>x</i>.</li>
+    </ol>
+    <h2 style="margin-top:8px">Percent problems</h2>
+    <ol class="order">
+      <li><b>Percent → decimal:</b> move 2 places left. 6.5% = 0.065.</li>
+      <li><b>Amount</b> = price × decimal. Round to the cent.</li>
+      <li><b>Tax, tip, markup:</b> ADD to the price. <b>Discount:</b> SUBTRACT.</li>
+      <li><b>Commission rate:</b> ${fracHTML('commission','total sales')} × 100%.</li>
+      <li><b>Percent of change:</b> ${fracHTML('new − old','old')} × 100%. Divide by the <b>original</b>. Say increase or decrease.</li>
     </ol>
   </div></div>`;
 }

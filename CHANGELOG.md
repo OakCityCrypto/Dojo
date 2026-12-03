@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5 — 2026-12-03
+- New track: **Percent Problems**, from Cash's Unit 4 worksheets (Tax, Tip, and Commission Notes; Percent Problems; Percent of Change).
+- 8 belts: sales tax and "enough money?", tips, commission amount and rate, markup and retail price, discount and sale price, percent increase, percent decrease, mixed Black.
+- Percent of change: up or down → subtract → change ÷ ORIGINAL → × 100, rounded to the tenth. Traps for dividing by the new number, skipping × 100, subtraction slips, and the wrong label.
+- Cheat sheet gains a Percent problems section.
+
 ## 1.4 — 2026-12-01
 - New track: **Proportions & %**, built from Math 7 Unit 4 class materials (Skill Review, Ratios & Proportional Relationships, FDP Error Analysis).
 - 8 belts: convert F/D/%, odd one out, whole-number unit rates, fraction unit rates and better buy, solve a proportion, word problems, map scales, proportional tables and k (Black mixes in review).

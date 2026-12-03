@@ -11,6 +11,7 @@ A belt-ranked math practice game for 7th grade. Students solve one move at a tim
 | --- | --- | --- |
 | Inequalities | White, Blue, Purple, Brown, Black | Pick the box (A–D) → plus/minus → times/divide → flip? → graph |
 | Rotations | Yellow, Orange, Green | Name the turn (watch 270°) → swap → change signs → plot |
+| Percent Problems (Math 7 Unit 4) | White → Black (8) | Sales tax and budget → tips → commission amount and rate → markup → discount → percent increase → percent decrease → mixed |
 | Proportions & % (Math 7 Unit 4) | White, Yellow, Orange, Green, Blue, Purple, Brown, Black | Convert fractions/decimals/percents → odd one out → unit rates → better buy → cross multiply → word problems → map scales → proportional tables and k |
 
 Each belt test is 5 problems; 4 clean earns the belt. Progress saves in the browser on that device.
