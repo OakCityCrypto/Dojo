@@ -779,31 +779,86 @@ const PROP_MAKERS={fdp:makeFDP,odd:makeOdd,rate:makeRateWhole,rfrac:makeRateFrac
 
 /* ---------- storage ---------- */
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.players)return s;}catch(e){}return {players:{},last:''};}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(store));}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(store));}catch(e){}if(typeof schedulePush==='function')schedulePush();}
 /* ---------- sync between devices: progress travels inside a link ---------- */
 const SITE='https://oakcitycrypto.github.io/Dojo/';
 function b64u(str){const u=new TextEncoder().encode(str);let b='';u.forEach(c=>b+=String.fromCharCode(c));return btoa(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
 function unb64u(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const b=atob(s);return new TextDecoder().decode(Uint8Array.from(b,c=>c.charCodeAt(0)));}
-function syncCode(name){
+function progOf(name){
   const p=store.players[name];
-  const o={v:1,n:name,x:p.xp,e:BELTS.filter(b=>p.belts[b.id]&&p.belts[b.id].earned).map(b=>b.id),
-    b:Object.fromEntries(BELTS.filter(b=>p.belts[b.id]&&p.belts[b.id].best>0&&!p.belts[b.id].earned).map(b=>[b.id,p.belts[b.id].best])),m:p.misses||{}};
-  return b64u(JSON.stringify(o));
+  return {x:p.xp,e:BELTS.filter(b=>p.belts[b.id]&&p.belts[b.id].earned).map(b=>b.id),
+    b:Object.fromEntries(BELTS.filter(b=>p.belts[b.id]&&p.belts[b.id].best>0&&!p.belts[b.id].earned).map(b=>[b.id,p.belts[b.id].best])),m:Object.assign({},p.misses||{})};
 }
+function mergeProg(name,o){
+  if(!store.players[name])store.players[name]=newPlayer();
+  const p=store.players[name];BELTS.forEach(b=>{if(!p.belts[b.id])p.belts[b.id]={best:0,earned:false};});
+  const ids=new Set(BELTS.map(b=>b.id));o=o||{};
+  (Array.isArray(o.e)?o.e:[]).forEach(id=>{if(ids.has(id)){p.belts[id].earned=true;p.belts[id].best=Math.max(p.belts[id].best,PASS);}});
+  Object.entries(o.b||{}).forEach(([id,v])=>{if(ids.has(id)&&Number.isFinite(+v))p.belts[id].best=Math.max(p.belts[id].best,Math.min(+v,ROUND));});
+  if(Number.isFinite(+o.x))p.xp=Math.max(p.xp,Math.floor(+o.x));
+  Object.entries(o.m||{}).forEach(([t,v])=>{if(Number.isFinite(+v))p.misses[t]=Math.max(p.misses[t]||0,Math.floor(+v));});
+}
+function syncCode(name){return b64u(JSON.stringify(Object.assign({v:1,n:name},progOf(name))));}
 const syncLink=name=>SITE+'#sync='+syncCode(name);
 function importSync(raw){
   let code=String(raw||'').trim();const m=code.match(/sync=([A-Za-z0-9_-]+)/);if(m)code=m[1];
   let o;try{o=JSON.parse(unb64u(code));}catch(e){return null;}
   if(!o||o.v!==1||typeof o.n!=='string'||!o.n.trim())return null;
   const name=o.n.trim().slice(0,20);
-  if(!store.players[name])store.players[name]=newPlayer();
-  const p=store.players[name];BELTS.forEach(b=>{if(!p.belts[b.id])p.belts[b.id]={best:0,earned:false};});
-  const ids=new Set(BELTS.map(b=>b.id));
-  (Array.isArray(o.e)?o.e:[]).forEach(id=>{if(ids.has(id)){p.belts[id].earned=true;p.belts[id].best=Math.max(p.belts[id].best,PASS);}});
-  Object.entries(o.b||{}).forEach(([id,v])=>{if(ids.has(id)&&Number.isFinite(+v))p.belts[id].best=Math.max(p.belts[id].best,Math.min(+v,ROUND));});
-  if(Number.isFinite(+o.x))p.xp=Math.max(p.xp,Math.floor(+o.x));
-  Object.entries(o.m||{}).forEach(([t,v])=>{if(Number.isFinite(+v))p.misses[t]=Math.max(p.misses[t]||0,Math.floor(+v));});
-  store.last=name;save();return name;
+  mergeProg(name,o);store.last=name;save();return name;
+}
+/* ---------- profiles: name + PIN, saved to the Dojo sync server ---------- */
+const SYNC_URL=(()=>{try{return localStorage.getItem('dojo-sync-url')||'';}catch(e){return '';}})()||'__SYNC_URL__';
+const CLOUD_ON=/^https:\/\/|^http:\/\/(localhost|127\.0\.0\.1)[:/]/.test(SYNC_URL);
+let pushTimer=null,pulling=false;
+async function api(path,body){
+  const r=await fetch(SYNC_URL.replace(/\/$/,'')+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  let d={};try{d=await r.json();}catch(e){}
+  return {status:r.status,data:d};
+}
+function cloudFor(name){return CLOUD_ON&&store.cloud&&store.cloud.name&&name&&store.cloud.name.toLowerCase()===name.toLowerCase()?store.cloud:null;}
+function setCloud(msg){state.cloudMsg=msg;const el=document.getElementById('cloud-chip');if(el)el.textContent=msg;}
+function schedulePush(){if(pulling||!cloudFor(state.player))return;clearTimeout(pushTimer);pushTimer=setTimeout(cloudPush,1200);}
+async function cloudPush(create){
+  const c=cloudFor(state.player);if(!c)return;const name=state.player;
+  try{
+    let r=await api('/save',{name:c.name,pin:c.pin,progress:progOf(name),create:!!create});
+    if(r.status===404&&!create)r=await api('/save',{name:c.name,pin:c.pin,progress:progOf(name),create:true});
+    if(r.status===200){pulling=true;mergeProg(name,r.data.progress);save();pulling=false;setCloud('☁ Saved');return true;}
+    if(r.status===401){store.cloud=null;save();state.toast='That PIN no longer matches. Sign in again to keep saving online.';render();return false;}
+    setCloud('☁ Will retry');return false;
+  }catch(e){setCloud('☁ Offline · saved here');return false;}
+}
+async function cloudPull(){
+  const c=cloudFor(store.cloud&&store.cloud.name);if(!c)return;
+  try{const r=await api('/load',{name:c.name,pin:c.pin});
+    if(r.status===200){const name=state.player||r.data.name;pulling=true;mergeProg(name,r.data.progress);save();pulling=false;setCloud('☁ Synced');render();cloudPush();}
+    else if(r.status===404)cloudPush(true);
+    else if(r.status===401){store.cloud=null;save();state.toast='PIN changed on another device. Sign in again.';render();}
+  }catch(e){setCloud('☁ Offline · saved here');}
+}
+async function cloudLogin(name,pin){
+  state.err='';state.busy=true;render();
+  try{
+    let r=await api('/load',{name,pin});
+    if(r.status===401){state.busy=false;state.err=`Wrong PIN for ${esc(name)}.`;render();return;}
+    if(r.status===429){state.busy=false;state.err='Too many tries. Wait a minute and try again.';render();return;}
+    if(r.status===400){state.busy=false;state.err='Use your first name and a 4-digit PIN.';render();return;}
+    const display=r.status===200?r.data.name:name;
+    const local=Object.keys(store.players).find(n=>n.toLowerCase()===display.toLowerCase())||display;
+    if(r.status===200)mergeProg(local,r.data.progress);else if(!store.players[local])store.players[local]=newPlayer();
+    store.cloud={name:display,pin};store.last=local;
+    Object.assign(state,{player:local,track:null,screen:'map',busy:false,
+      toast:r.status===200?`Signed in. ${esc(display)}’s belts are synced on this device.`:`Profile made. ${esc(display)}’s belts now follow him to any device.`});
+    save();render();await cloudPush(r.status!==200);
+  }catch(e){
+    state.busy=false;
+    const local=Object.keys(store.players).find(n=>n.toLowerCase()===name.toLowerCase())||name;
+    if(!store.players[local])store.players[local]=newPlayer();
+    store.cloud={name,pin};store.last=local;
+    Object.assign(state,{player:local,track:null,screen:'map',toast:'No internet right now. Playing on this device. Belts sync next time you’re online.'});
+    save();render();
+  }
 }
 function newPlayer(){const belts={};BELTS.forEach(b=>belts[b.id]={best:0,earned:false});return {xp:0,belts,misses:{}};}
 let store=load();
@@ -897,7 +952,7 @@ function beltHTML(b,stripes){
 function topBar(){
   const p=state.player&&me();
   return `<header class="top"><div class="logo">Inequality <span>Dojo</span></div>
-  ${p?`<div class="who"><span class="chip">${esc(state.player)}</span><span class="chip xp">${p.xp} XP</span>
+  ${p?`<div class="who"><span class="chip">${esc(state.player)}</span><span class="chip xp">${p.xp} XP</span>${cloudFor(state.player)?`<span class="chip" id="cloud-chip" style="color:var(--ink-dim)">${state.cloudMsg||'☁ Synced'}</span>`:''}
     <button class="btn" data-act="cheat">Cheat sheet</button>
     ${state.screen!=='map'?'<button class="btn" data-act="map">Belts</button>':''}</div>`:''}
   </header>`;
@@ -914,11 +969,14 @@ function viewLogin(){
     <h2>Who’s training?</h2>
     ${names.length?`<div class="names">${names.map(n=>`<button class="btn" data-act="pick" data-name="${esc(n)}">${esc(n)}</button>`).join('')}</div>`:''}
     <form id="new-form" class="form">
-      <label for="player-name">${names.length?'New trainee':'Your first name'}</label>
-      <div class="row"><input id="player-name" maxlength="20" autocomplete="off" placeholder="First name"><button class="btn primary" type="submit">Start training</button></div>
+      <label for="player-name">${CLOUD_ON?'Sign in: first name':names.length?'New trainee':'Your first name'}</label>
+      <div class="row"><input id="player-name" maxlength="20" autocomplete="username" placeholder="First name" value="${esc(state.prefill||'')}"></div>
+      ${CLOUD_ON?`<label for="player-pin">4-digit PIN</label>
+      <div class="row"><input id="player-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="current-password" placeholder="••••" style="flex:0 1 160px"></div>`:''}
+      <div class="row"><button class="btn primary" type="submit" ${state.busy?'disabled':''}>${state.busy?'Checking…':'Start training'}</button></div>
       ${state.err?`<p class="err">${state.err}</p>`:''}
     </form>
-    <p class="fine">Progress saves in this browser. Switching devices? Use a sync link.</p>
+    <p class="fine">${CLOUD_ON?'New name + PIN makes a profile. Same name + PIN on any device brings back every belt. No PIN = this device only.':'Progress saves in this browser. Switching devices? Use a sync link.'}</p>
   </section>
   <section class="card">
     <h2>Have a sync link?</h2>
@@ -1170,7 +1228,8 @@ document.addEventListener('click',e=>{
   if(act!=='sync'&&act!=='sync-copy'&&act!=='sync-share')state.toast='';
   const R=state.round;
   switch(act){
-    case 'pick':state.player=el.dataset.name;store.last=state.player;state.track=null;state.screen='map';save();break;
+    case 'pick':if(CLOUD_ON&&!cloudFor(el.dataset.name)){state.prefill=el.dataset.name;break;}
+      state.player=el.dataset.name;store.last=state.player;state.track=null;state.screen='map';save();if(cloudFor(state.player))cloudPull();break;
     case 'map':state.screen='map';break;
     case 'topic':state.track=el.dataset.track;state.screen='map';break;
     case 'topics':state.track=null;state.screen='map';break;
@@ -1212,8 +1271,12 @@ document.addEventListener('submit',e=>{
     state.syncErr='';state.player=name;state.track=null;state.screen='map';state.toast=`Belts loaded for ${esc(name)}.`;render();return;}
   if(e.target.id!=='new-form')return;
   e.preventDefault();
-  const name=document.getElementById('player-name').value.trim().slice(0,20);
+  const name=document.getElementById('player-name').value.trim().replace(/\s+/g,' ').slice(0,20);
   if(!name){state.err='Type your name first.';render();return;}
+  const pinEl=document.getElementById('player-pin'),pin=pinEl?pinEl.value.trim():'';
+  if(pin&&!/^\d{4}$/.test(pin)){state.err='The PIN is 4 numbers.';render();return;}
+  state.prefill='';
+  if(pin&&CLOUD_ON){cloudLogin(name,pin);return;}
   state.err='';
   if(!store.players[name])store.players[name]=newPlayer();
   state.player=name;store.last=name;state.track=null;state.screen='map';save();render();
@@ -1235,7 +1298,8 @@ function hashSync(){
 }
 window.addEventListener('hashchange',()=>{if(/sync=/.test(location.hash)&&!hashSync())render();});
 function boot(data){
-  if(hashSync())return;
+  if(hashSync()){if(cloudFor(state.player))schedulePush();return;}
+  setTimeout(()=>{if(store.cloud&&CLOUD_ON&&cloudFor(state.player||store.last))cloudPull();},0);
   if(data&&data.state)state=data.state;
   else if(store.last&&store.players[store.last]){state.player=store.last;state.screen='map';}
   render();
