@@ -780,6 +780,31 @@ const PROP_MAKERS={fdp:makeFDP,odd:makeOdd,rate:makeRateWhole,rfrac:makeRateFrac
 /* ---------- storage ---------- */
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.players)return s;}catch(e){}return {players:{},last:''};}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(store));}catch(e){}}
+/* ---------- sync between devices: progress travels inside a link ---------- */
+const SITE='https://oakcitycrypto.github.io/Dojo/';
+function b64u(str){const u=new TextEncoder().encode(str);let b='';u.forEach(c=>b+=String.fromCharCode(c));return btoa(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
+function unb64u(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const b=atob(s);return new TextDecoder().decode(Uint8Array.from(b,c=>c.charCodeAt(0)));}
+function syncCode(name){
+  const p=store.players[name];
+  const o={v:1,n:name,x:p.xp,e:BELTS.filter(b=>p.belts[b.id]&&p.belts[b.id].earned).map(b=>b.id),
+    b:Object.fromEntries(BELTS.filter(b=>p.belts[b.id]&&p.belts[b.id].best>0&&!p.belts[b.id].earned).map(b=>[b.id,p.belts[b.id].best])),m:p.misses||{}};
+  return b64u(JSON.stringify(o));
+}
+const syncLink=name=>SITE+'#sync='+syncCode(name);
+function importSync(raw){
+  let code=String(raw||'').trim();const m=code.match(/sync=([A-Za-z0-9_-]+)/);if(m)code=m[1];
+  let o;try{o=JSON.parse(unb64u(code));}catch(e){return null;}
+  if(!o||o.v!==1||typeof o.n!=='string'||!o.n.trim())return null;
+  const name=o.n.trim().slice(0,20);
+  if(!store.players[name])store.players[name]=newPlayer();
+  const p=store.players[name];BELTS.forEach(b=>{if(!p.belts[b.id])p.belts[b.id]={best:0,earned:false};});
+  const ids=new Set(BELTS.map(b=>b.id));
+  (Array.isArray(o.e)?o.e:[]).forEach(id=>{if(ids.has(id)){p.belts[id].earned=true;p.belts[id].best=Math.max(p.belts[id].best,PASS);}});
+  Object.entries(o.b||{}).forEach(([id,v])=>{if(ids.has(id)&&Number.isFinite(+v))p.belts[id].best=Math.max(p.belts[id].best,Math.min(+v,ROUND));});
+  if(Number.isFinite(+o.x))p.xp=Math.max(p.xp,Math.floor(+o.x));
+  Object.entries(o.m||{}).forEach(([t,v])=>{if(Number.isFinite(+v))p.misses[t]=Math.max(p.misses[t]||0,Math.floor(+v));});
+  store.last=name;save();return name;
+}
 function newPlayer(){const belts={};BELTS.forEach(b=>belts[b.id]={best:0,earned:false});return {xp:0,belts,misses:{}};}
 let store=load();
 let state={screen:'login',player:null,track:null,round:null,cheat:false,err:''};
@@ -893,7 +918,15 @@ function viewLogin(){
       <div class="row"><input id="player-name" maxlength="20" autocomplete="off" placeholder="First name"><button class="btn primary" type="submit">Start training</button></div>
       ${state.err?`<p class="err">${state.err}</p>`:''}
     </form>
-    <p class="fine">Progress saves in this browser on this Chromebook.</p>
+    <p class="fine">Progress saves in this browser. Switching devices? Use a sync link.</p>
+  </section>
+  <section class="card">
+    <h2>Have a sync link?</h2>
+    <form id="sync-form" class="form">
+      <label for="sync-code">Paste the link from your other device</label>
+      <div class="row"><input id="sync-code" autocomplete="off" placeholder="https://oakcitycrypto.github.io/Dojo/#sync=…"><button class="btn" type="submit">Load my belts</button></div>
+      ${state.syncErr?`<p class="err">${state.syncErr}</p>`:''}
+    </form>
   </section>`;
 }
 function viewTopics(){
@@ -915,7 +948,7 @@ function viewTopics(){
       ${card('prop',`${fracHTML('3','4')} = 0.75 = 75%`,'Unit 4 in class. Convert, find unit rates, cross multiply, map scales and tables.')}
       ${card('pct',`$25 + 6.5% tax = ?`,'Tax, tip, commission, markup, discount, and percent increase or decrease.')}
     </div></section>
-  <div class="row"><button class="link" data-act="switch">Switch trainee</button></div>`;
+  <div class="row"><button class="link" data-act="sync">Move to another device</button><button class="link" data-act="switch">Switch trainee</button></div>`;
 }
 function viewMap(){
   if(!state.track)return viewTopics();
@@ -941,7 +974,7 @@ function viewMap(){
   ${trackCard(state.track)}
   <section class="card"><h2>Watch out for</h2>
     ${weak.length?`<ul class="weak">${weak.map(w=>`<li><span>${w[0]}</span><b>${w[1]} miss${w[1]===1?'':'es'}</b></li>`).join('')}</ul>`:'<p class="fine">No misses logged yet.</p>'}
-    <div class="row"><button class="link" data-act="switch">Switch trainee</button></div></section>`;
+    <div class="row"><button class="link" data-act="sync">Move to another device</button><button class="link" data-act="switch">Switch trainee</button></div></section>`;
 }
 function phasesHTML(Pr,si,done){
   const seq=[];
@@ -1033,6 +1066,17 @@ function viewResult(){
     ${!belt?`<button class="btn primary" data-act="openmat" data-track="${R.track}">Roll again</button>`:''}
     <button class="btn ${promoted?'primary':''}" data-act="map">Belts</button></div></section>`;
 }
+function syncHTML(){
+  const link=syncLink(state.player),share=typeof navigator!=='undefined'&&!!navigator.share;
+  return `<div class="overlay" data-act="sync-bg"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sync-title">
+    <div class="sheethead"><h2 id="sync-title">Move ${esc(state.player)}’s belts</h2><button class="btn" data-act="sync-close">Close</button></div>
+    <ol class="order"><li>Copy or share this link.</li><li>Open it on the other device.</li><li>Belts from both devices combine. Nothing is lost.</li></ol>
+    <label for="sync-link" class="fine">Sync link</label>
+    <input id="sync-link" readonly value="${esc(link)}" style="flex:0 0 auto;width:100%;font-size:14px">
+    <div class="row"><button class="btn primary" data-act="sync-copy">${state.copied?'Copied ✓':'Copy link'}</button>${share?'<button class="btn" data-act="sync-share">Share…</button>':''}</div>
+    <p class="fine">Make a new link after earning more belts. It holds belts and XP only.</p>
+  </div></div>`;
+}
 function cheatHTML(){
   return `<div class="overlay" data-act="cheat-bg"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="cheat-title">
     <div class="sheethead"><h2 id="cheat-title">How do I start?</h2><button class="btn" data-act="cheat-close">Close</button></div>
@@ -1094,7 +1138,8 @@ function render(){
   else if(state.screen==='map')main=viewMap();
   else if(state.screen==='round')main=viewRound();
   else if(state.screen==='result')main=viewResult();
-  document.getElementById('app').innerHTML=topBar()+main+(state.cheat?cheatHTML():'');
+  const toast=state.toast?`<p class="fb good" role="status">${state.toast}</p>`:'';
+  document.getElementById('app').innerHTML=topBar()+toast+main+(state.cheat?cheatHTML():'')+(state.sync&&state.player?syncHTML():'');
   if(state.round)state.round.fresh=99;
   const key=state.screen==='round'&&state.round?state.round.idx+':'+state.round.step+':'+state.round.done:null;
   if(key&&key!==lastStepKey&&!key.endsWith(':0:false')){
@@ -1121,7 +1166,8 @@ function speakStep(){
 document.addEventListener('click',e=>{
   const el=e.target.closest('[data-act]');if(!el)return;
   const act=el.dataset.act;
-  if(act==='cheat-bg'&&e.target!==el)return;
+  if((act==='cheat-bg'||act==='sync-bg')&&e.target!==el)return;
+  if(act!=='sync'&&act!=='sync-copy'&&act!=='sync-share')state.toast='';
   const R=state.round;
   switch(act){
     case 'pick':state.player=el.dataset.name;store.last=state.player;state.track=null;state.screen='map';save();break;
@@ -1145,6 +1191,13 @@ document.addEventListener('click',e=>{
     case 'gcheck':checkGraph();return;
     case 'next':nextProblem();return;
     case 'cheat':state.cheat=true;break;
+    case 'sync':state.sync=true;state.copied=false;break;
+    case 'sync-close':case 'sync-bg':state.sync=false;break;
+    case 'sync-copy':{const v=syncLink(state.player);const done=()=>{state.copied=true;render();};
+      try{navigator.clipboard.writeText(v).then(done,()=>{const i=document.getElementById('sync-link');i.select();try{document.execCommand('copy');}catch(e){}done();});}
+      catch(e){const i=document.getElementById('sync-link');i.select();try{document.execCommand('copy');}catch(x){}done();}
+      return;}
+    case 'sync-share':try{navigator.share({title:'Dojo belts',text:`${state.player}’s Dojo belts`,url:syncLink(state.player)}).catch(()=>{});}catch(e){}return;
     case 'cheat-close':case 'cheat-bg':state.cheat=false;break;
     default:return;
   }
@@ -1153,6 +1206,10 @@ document.addEventListener('click',e=>{
   if(act==='next'||act==='train'||act==='openmat')window.scrollTo(0,0);
 });
 document.addEventListener('submit',e=>{
+  if(e.target.id==='sync-form'){e.preventDefault();
+    const name=importSync(document.getElementById('sync-code').value);
+    if(!name){state.syncErr='That link didn’t work. Copy the whole link and try again.';render();return;}
+    state.syncErr='';state.player=name;state.track=null;state.screen='map';state.toast=`Belts loaded for ${esc(name)}.`;render();return;}
   if(e.target.id!=='new-form')return;
   e.preventDefault();
   const name=document.getElementById('player-name').value.trim().slice(0,20);
@@ -1167,10 +1224,18 @@ document.addEventListener('change',e=>{
   if(e.target.id==='plot-x')state.round.g.px=v;else state.round.g.py=v;
   state.round.fb=null;render();
 });
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&state.cheat){state.cheat=false;render();}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&(state.cheat||state.sync)){state.cheat=false;state.sync=false;render();}});
 
 /* ---------- boot ---------- */
+function hashSync(){
+  const h=(location.hash||'').match(/sync=([A-Za-z0-9_-]+)/);if(!h)return false;
+  const name=importSync(h[1]);try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
+  if(name){Object.assign(state,{player:name,track:null,round:null,screen:'map',sync:false,cheat:false,toast:`Belts loaded for ${esc(name)}.`});render();return true;}
+  state.syncErr='That sync link didn’t work. Ask for a new one.';return false;
+}
+window.addEventListener('hashchange',()=>{if(/sync=/.test(location.hash)&&!hashSync())render();});
 function boot(data){
+  if(hashSync())return;
   if(data&&data.state)state=data.state;
   else if(store.last&&store.players[store.last]){state.player=store.last;state.screen='map';}
   render();

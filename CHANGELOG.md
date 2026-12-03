@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.6 — 2026-12-03
+- **Move to another device:** a sync link carries a trainee's belts, XP and miss counts. Open it on any device (or paste it on the sign-in screen) and progress from both devices combines; nothing is overwritten.
+
 ## 1.5 — 2026-12-03
 - New track: **Percent Problems**, from Cash's Unit 4 worksheets (Tax, Tip, and Commission Notes; Percent Problems; Percent of Change).
 - 8 belts: sales tax and "enough money?", tips, commission amount and rate, markup and retail price, discount and sale price, percent increase, percent decrease, mixed Black.
